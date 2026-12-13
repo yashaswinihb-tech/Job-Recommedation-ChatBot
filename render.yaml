@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: jobmatch-ai-chatbot
+    runtime: python
+    plan: free
+    buildCommand: ""
+    startCommand: "python -u app.py"
+    healthCheckPath: "/api/health"
+    envVars:
+      - key: HOST
+        value: "0.0.0.0"

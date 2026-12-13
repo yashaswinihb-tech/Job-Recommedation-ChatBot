@@ -1,0 +1,2 @@
+# JobMatch AI uses only the Python 3.10+ standard library.
+# No external pip packages are required.
