@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Recommendation Chatbot</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>JobMatch AI</h1>
+          <p class="brand-subtitle">Conversational Career &amp; Job Recommendation Assistant</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-open-resume" class="btn btn-secondary" type="button">
+          Paste Resume
+        </button>
+        <button id="btn-open-catalog" class="btn btn-secondary" type="button">
+          Browse Jobs (<span id="catalog-count">0</span>)
+        </button>
+        <button id="btn-reset-chat" class="btn btn-ghost" type="button" title="Clear profile and conversation">
+          Reset
+        </button>
+      </div>
+    </header>
+
+    <main class="main-layout">
+      <!-- Chat Column -->
+      <section class="chat-panel" aria-label="Chat conversation">
+        <div id="chat-messages" class="chat-messages">
+          <!-- Messages rendered dynamically -->
+        </div>
+
+        <div id="suggested-prompts" class="suggested-prompts" aria-label="Suggested prompts"></div>
+
+        <form id="chat-form" class="chat-composer">
+          <textarea
+            id="chat-input"
+            rows="1"
+            placeholder="Describe your skills, years of experience, remote/hybrid preference, or target salary..."
+            aria-label="Message the job recommendation chatbot"
+          ></textarea>
+          <button id="btn-send" class="btn btn-primary" type="submit">
+            Send
+          </button>
+        </form>
+      </section>
+
+      <!-- Sidebar: Live Extracted Profile & Saved Jobs -->
+      <aside class="sidebar" aria-label="Candidate profile and saved jobs">
+        <div class="sidebar-tabs">
+          <button class="tab-btn active" data-tab="profile" type="button">
+            Live Profile
+          </button>
+          <button class="tab-btn" data-tab="saved" type="button">
+            Saved (<span id="saved-count">0</span>)
+          </button>
+        </div>
+
+        <div id="tab-profile" class="tab-content active">
+          <p class="sidebar-hint">
+            Automatically updated as you chat — or edit directly below.
+          </p>
+
+          <div class="profile-group">
+            <label class="profile-label">Skills</label>
+            <div id="profile-skills" class="skill-chips"></div>
+            <div class="inline-add">
+              <input id="add-skill-input" type="text" placeholder="Add skill (e.g. Python)..." />
+              <button id="btn-add-skill" class="btn btn-small" type="button">Add</button>
+            </div>
+          </div>
+
+          <div class="profile-grid">
+            <div class="profile-group">
+              <label class="profile-label" for="select-level">Experience Level</label>
+              <select id="select-level" class="profile-input">
+                <option value="">Any</option>
+                <option value="Entry">Entry</option>
+                <option value="Mid">Mid</option>
+                <option value="Senior">Senior</option>
+                <option value="Lead">Lead / Staff</option>
+              </select>
+            </div>
+
+            <div class="profile-group">
+              <label class="profile-label" for="select-work-mode">Work Mode</label>
+              <select id="select-work-mode" class="profile-input">
+                <option value="">Any</option>
+                <option value="Remote">Remote</option>
+                <option value="Hybrid">Hybrid</option>
+                <option value="Onsite">Onsite</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="profile-grid">
+            <div class="profile-group">
+              <label class="profile-label" for="input-min-salary">Min Salary (USD)</label>
+              <input id="input-min-salary" class="profile-input" type="number" step="5000" min="0" placeholder="e.g. 120000" />
+            </div>
+
+            <div class="profile-group">
+              <label class="profile-label" for="input-location">Location</label>
+              <input id="input-location" class="profile-input" type="text" placeholder="e.g. New York" />
+            </div>
+          </div>
+
+          <div class="profile-group">
+            <label class="profile-label">Target Domains</label>
+            <div id="profile-domains" class="domain-chips"></div>
+          </div>
+
+          <button id="btn-apply-profile" class="btn btn-secondary full-width" type="button">
+            Refresh Matches from Profile
+          </button>
+        </div>
+
+        <div id="tab-saved" class="tab-content">
+          <div id="saved-jobs-list" class="saved-jobs-list"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Resume Paste Modal -->
+  <div id="modal-resume" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="resume-modal-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="resume-modal-title">Paste Your Resume or Bio</h2>
+        <button class="modal-close" data-close="modal-resume" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">
+          Paste your resume summary, skills section, or LinkedIn bio. I will extract your skills, experience level, and preferred domains to rank matching jobs.
+        </p>
+        <textarea
+          id="resume-textarea"
+          rows="9"
+          placeholder="Example: Backend Software Engineer with 4 years of experience in Python, FastAPI, PostgreSQL, Docker, Kubernetes, and AWS. Seeking remote roles around $150k+..."
+        ></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close="modal-resume" type="button">Cancel</button>
+        <button id="btn-submit-resume" class="btn btn-primary" type="button">Analyze &amp; Recommend</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Browse All Jobs Modal -->
+  <div id="modal-catalog" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="catalog-modal-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2 id="catalog-modal-title">Open Roles Catalog</h2>
+        <button class="modal-close" data-close="modal-catalog" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="catalog-filters">
+          <input id="catalog-search" class="profile-input" type="text" placeholder="Search title, company, or skill..." />
+          <select id="catalog-mode" class="profile-input">
+            <option value="">All Work Modes</option>
+            <option value="Remote">Remote</option>
+            <option value="Hybrid">Hybrid</option>
+            <option value="Onsite">Onsite</option>
+          </select>
+          <select id="catalog-level" class="profile-input">
+            <option value="">All Levels</option>
+            <option value="Entry">Entry</option>
+            <option value="Mid">Mid</option>
+            <option value="Senior">Senior</option>
+            <option value="Lead">Lead</option>
+          </select>
+        </div>
+        <div id="catalog-list" class="catalog-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Job Details Modal -->
+  <div id="modal-detail" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="detail-modal-title">Job Details</h2>
+        <button class="modal-close" data-close="modal-detail" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div id="detail-modal-body" class="modal-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close="modal-detail" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
